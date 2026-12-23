@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>3D Atomic Orbitals Explorer</title>
+
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;background:radial-gradient(circle at 50% 40%,#10224f,#050d24 72%);color:#e6eeff;font:14px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden}
+header{text-align:center;padding:8px 10px 6px;border-bottom:1px solid #27406e;background:rgba(5,13,36,.8)}
+header h1{margin:0;font:700 clamp(15px,4.2vw,26px)/1.15 Georgia,serif;letter-spacing:.14em;color:#ffe08a}
+header p{margin:2px 0 0;font-size:12px;color:#9db2d9;letter-spacing:.08em}
+footer{text-align:center;padding:6px;border-top:1px solid #27406e;background:rgba(5,13,36,.9);font-weight:600;color:#cfe0ff;font-size:13px}
+#stage{flex:1;display:flex;min-height:0;position:relative}
+#view{flex:1;position:relative;min-width:0}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.panel{width:250px;background:rgba(12,24,56,.95);overflow-y:auto;padding:10px;border-color:#27406e;border-style:solid;border-width:0 1px 0 0}
+#inf{width:290px;border-width:0 0 0 1px;font-size:13px}
+#tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
+button{font:inherit;color:#e6eeff;background:#14284f;border:1px solid #2f4d85;border-radius:8px;padding:7px 10px;cursor:pointer}
+button.on{background:#1f5ea8;border-color:#4db8ff;box-shadow:0 0 8px #4db8ff66}
+#list{display:grid;grid-template-columns:1fr 1fr;gap:6px}#list button{font-size:15px}
+h3{margin:6px 0;font-size:15px}table{width:100%;border-collapse:collapse}td{padding:3px 0;border-bottom:1px solid #1b3160;vertical-align:top}td:last-child{text-align:right;font-weight:600}
+.note{color:#9db2d9;font-size:12px;line-height:1.45;margin:8px 0 0}select{background:#14284f;color:#fff;border:1px solid #2f4d85;border-radius:6px;padding:3px}
+#tb{position:absolute;left:6px;right:6px;bottom:6px;display:flex;gap:5px;overflow-x:auto;padding-bottom:2px}
+#tb button{white-space:nowrap;font-size:12.5px;padding:7px 9px;background:rgba(14,28,62,.9)}
+#q{position:absolute;inset:0;background:rgba(5,13,36,.96);display:none;overflow:auto;padding:16px;z-index:5}
+#q .b{max-width:520px;margin:0 auto}#q button{display:block;width:100%;margin:7px 0;text-align:left}
+.ok{background:#1b7a45!important}.no{background:#8b2b2b!important}
+body{overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#zc{position:absolute;right:8px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:6px;align-items:center;z-index:2}
+#zc button{width:46px;height:46px;font-size:26px;line-height:1;padding:0;background:rgba(14,28,62,.92)}
+#zp{font-size:11px;color:#9db2d9}
+#hint{position:absolute;left:108px;right:64px;top:8px;font-size:11.5px;color:#9db2d9;text-align:center;transition:opacity 1.5s;pointer-events:none}
+#tb button{min-height:38px}
+@media(max-width:899px){.panel{position:absolute;top:0;bottom:0;z-index:4;display:none}#nav{left:0}#inf{right:0;max-width:86vw}.panel.open{display:block}}
+@media(min-width:900px){.panel.shut{display:none}}
+</style></head><body>
+<header><h1>THE TOWN SCHOOL AND COLLEGE SWAT</h1><p>3D ATOMIC ORBITALS EXPLORER</p></header>
+<div id="stage">
+<div id="nav" class="panel"><div id="tabs"></div><div id="list"></div>
+<p class="note">Notation: real (cubic) orbitals, i.e. real combinations of the spherical harmonics Yₗₘ. Subscripts show the Cartesian function that gives the angular shape (e.g. d<sub>xy</sub> ∝ xy).</p></div>
+<div id="view"><canvas id="c"></canvas>
+<div id="tb">
+<button class="mb" id="bn">☰ Orbitals</button><button class="mb" id="bi">ℹ Info</button>
+<button id="bro">⟳ Rotate</button><button id="bpa">⏸ Pause</button><button id="bre">↺ Reset</button>
+<button id="bax" class="on">Axes</button><button id="bno" class="on">Nodal surfaces</button><button id="bnu" class="on">Nucleus</button>
+<button id="bde">Probability density</button><button id="bph" class="on">Wavefunction phase</button>
+<button id="bla" class="on">Labels</button><button id="bcm">Compare</button><button id="bqz">Quiz</button><button id="bfs">⛶ Full screen</button></div>
+<div id="zc"><button id="zi" title="Zoom in (hold to keep zooming)">+</button><span id="zp">100%</span><button id="zo" title="Zoom out (hold to keep zooming)">−</button><button id="zr" title="Reset view" style="font-size:20px">⌖</button></div>
+<div id="hint">Drag: rotate · Pinch, +/− buttons or wheel: zoom · Two fingers: pan &amp; twist · Right-drag: pan · Double-tap: reset</div>
+<div id="q"><div class="b" id="qb"></div></div></div>
+<div id="inf" class="panel"><div id="info"></div></div>
+</div>
+<footer>Tutor: A.R (PhD Scholar in Chemistry)</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=s=>document.querySelector(s),r3=Math.sqrt(3);
+const mk=(sub,id,html,txt,l,fn,pl,co,desc,n)=>({sub,id,html,txt,l,fn,pl:pl||[],co:co||[],desc,n});
+const L=[
+mk('s','s','s','s',0,0,0,0,'Spherical: the same in every direction, with no angular node and no nodal plane. 1s, 2s, 3s… all have this shape; they differ only in size and in the number of radial nodes (n − 1).'),
+mk('p','px','pₓ','px',1,(x,y,z)=>x,[[1,0,0]],0,'Dumbbell along the X-axis: two lobes of opposite phase separated by the nodal plane x = 0 (the YZ plane).'),
+mk('p','py','pᵧ','py',1,(x,y,z)=>y,[[0,1,0]],0,'Dumbbell along the Y-axis; nodal plane y = 0 (the XZ plane).'),
+mk('p','pz','p<sub>z</sub>','pz',1,(x,y,z)=>z,[[0,0,1]],0,'Dumbbell along the Z-axis; nodal plane z = 0 (the XY plane).'),
+mk('d','dxy','d<sub>xy</sub>','dxy',2,(x,y,z)=>x*y,[[1,0,0],[0,1,0]],0,'Four lobes in the XY plane pointing between the X and Y axes (diagonals). Nodal planes: x = 0 and y = 0.'),
+mk('d','dxz','d<sub>xz</sub>','dxz',2,(x,y,z)=>x*z,[[1,0,0],[0,0,1]],0,'Four lobes in the XZ plane between the X and Z axes. Nodal planes: x = 0 and z = 0.'),
+mk('d','dyz','d<sub>yz</sub>','dyz',2,(x,y,z)=>y*z,[[0,1,0],[0,0,1]],0,'Four lobes in the YZ plane between the Y and Z axes. Nodal planes: y = 0 and z = 0.'),
+mk('d','dx2y2','d<sub>x²−y²</sub>','dx²−y²',2,(x,y,z)=>x*x-y*y,[[1,1,0],[1,-1,0]],0,'Four lobes pointing along +X, −X, +Y and −Y (on the axes). Nodal planes: x = y and x = −y.'),
+mk('d','dz2','d<sub>z²</sub>','dz²',2,(x,y,z)=>3*z*z-1,0,[1/r3],'Two lobes along ±Z plus a doughnut-shaped ring (opposite phase) in the XY plane. Two conical nodes at 54.7° from the Z-axis.'),
+mk('f','fz3','f<sub>z³</sub>','fz³',3,(x,y,z)=>z*(5*z*z-3),[[0,0,1]],[Math.sqrt(.6)],'Two large lobes along ±Z and two rings (above and below the XY plane). Nodes: plane z = 0 and two cones.'),
+mk('f','fxz2','f<sub>xz²</sub>','fxz²',3,(x,y,z)=>x*(5*z*z-1),[[1,0,0]],[1/Math.sqrt(5)],'Six lobes: two along ±X in the middle and four tilted toward ±Z. Nodes: plane x = 0 and two cones.'),
+mk('f','fyz2','f<sub>yz²</sub>','fyz²',3,(x,y,z)=>y*(5*z*z-1),[[0,1,0]],[1/Math.sqrt(5)],'Six lobes: two along ±Y in the middle and four tilted toward ±Z. Nodes: plane y = 0 and two cones.'),
+mk('f','fxyz','f<sub>xyz</sub>','fxyz',3,(x,y,z)=>x*y*z,[[1,0,0],[0,1,0],[0,0,1]],0,'Eight lobes pointing to the corners of a cube (between all three axes). Nodal planes: x = 0, y = 0, z = 0.'),
+mk('f','fzxy','f<sub>z(x²−y²)</sub>','fz(x²−y²)',3,(x,y,z)=>z*(x*x-y*y),[[0,0,1],[1,1,0],[1,-1,0]],0,'Eight lobes: four above and four below the XY plane, over the ±X and ±Y axes. Nodal planes: z = 0, x = ±y.'),
+mk('f','fx3','f<sub>x(x²−3y²)</sub>','fx(x²−3y²)',3,(x,y,z)=>x*(x*x-3*y*y),[[1,0,0],[1,-r3,0],[1,r3,0]],0,'Six lobes in the XY plane, 60° apart, one along +X. Nodal planes: x = 0 and x = ±√3·y.'),
+mk('f','fy3','f<sub>y(3x²−y²)</sub>','fy(3x²−y²)',3,(x,y,z)=>y*(3*x*x-y*y),[[0,1,0],[r3,-1,0],[r3,1,0]],0,'Six lobes in the XY plane, 60° apart, one along +Y. Nodal planes: y = 0 and y = ±√3·x.')];
+const get=id=>L.find(o=>o.id==id);
+const C=[[0xffd54a,0xb46cff],[0x3ee6a8,0xff6fa5]],DC=[0x4db8ff,0x3ee6a8],CS=['#ffd54a','#3ee6a8'];
+let tab='p',sel=['pz'],mode='p',cmp=false,auto=true,nSel=2,an=0,w=1,h=1;
+// ---------- three.js ----------
+const R=new THREE.WebGLRenderer({canvas:$('#c'),antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio||1,2));R.autoClear=false;
+const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(45,1,.1,100);
+sc.add(new THREE.AmbientLight(0x8899cc,.9));
+const d1=new THREE.DirectionalLight(0xffffff,1);d1.position.set(3,4,5);sc.add(d1);
+const d2=new THREE.DirectionalLight(0x6688ff,.5);d2.position.set(-4,-2,-3);sc.add(d2);
+const pivot=new THREE.Group(),root=new THREE.Group();root.rotation.x=-Math.PI/2;pivot.add(root);sc.add(pivot); // chemistry z points up
+function spr(t,col,s){const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');let fs=80;x.font='bold '+fs+'px sans-serif';while(x.measureText(t).width>480&&fs>20){fs-=4;x.font='bold '+fs+'px sans-serif'}x.textAlign='center';x.textBaseline='middle';x.fillStyle=col;x.fillText(t,256,64);
+ const p=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthTest:false}));p.scale.set(s*4,s,1);return p}
+function axes(len){const g=new THREE.Group(),k=len/4,Y=new THREE.Vector3(0,1,0);
+ [[0xff4d4d,'X','#ff6b6b',[1,0,0]],[0x4dff7a,'Y','#5dff8a',[0,1,0]],[0x4d8dff,'Z','#6fa0ff',[0,0,1]]].forEach(([c,t,cs,d])=>{const v=new THREE.Vector3(...d),q=new THREE.Quaternion().setFromUnitVectors(Y,v);
+  [[1,1],[-1,.35]].forEach(([s,o])=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(.03*k,.03*k,len,8),new THREE.MeshBasicMaterial({color:c,transparent:o<1,opacity:o}));m.quaternion.copy(q);m.position.copy(v).multiplyScalar(s*len/2);g.add(m);
+   if(s>0){const tip=new THREE.Mesh(new THREE.ConeGeometry(.09*k,.32*k,12),new THREE.MeshBasicMaterial({color:c}));tip.quaternion.copy(q);tip.position.copy(v).multiplyScalar(len);g.add(tip)}
+   const l=spr(s>0?t:'−'+t,cs,(s>0?.55:.4)*k*(len>2?1:1.7));l.material.opacity=s>0?1:.55;l.position.copy(v).multiplyScalar(s*(len+.4*k));g.add(l)})});
+ return g}
+const ax=axes(4.2),nuc=new THREE.Mesh(new THREE.SphereGeometry(.1,20,14),new THREE.MeshBasicMaterial({color:0xffffff}));
+const orb=new THREE.Group(),nod=new THREE.Group(),lab=new THREE.Group();root.add(ax,nuc,orb,nod,lab);
+const gs=new THREE.Scene(),gcam=new THREE.PerspectiveCamera(35,1,.1,20),gg=new THREE.Group();gcam.position.z=4.6;gg.add(axes(1.1));gs.add(gg);
+function clear(g){while(g.children.length){const c=g.children.pop();c.traverse(o=>{o.geometry&&o.geometry.dispose();if(o.material){o.material.map&&o.material.map.dispose();o.material.dispose()}})}}
+const mat=(o,extra)=>new THREE.MeshPhongMaterial(Object.assign({transparent:true,opacity:o,side:THREE.DoubleSide,depthWrite:false,shininess:90,emissive:0x0a1230},extra));
+// radial data for s orbitals (hydrogen-like, units of a0): nodes, ~90% radius, phase of each region
+function Rn(n,l,r){const x=2*r/n,a=2*l+1,k=n-l-1;let L0=1,L1=1+a-x,Lk=1;if(k>0){for(let j=1;j<k;j++){const L2=((2*j+1+a-x)*L1-(j+a)*L0)/(j+1);L0=L1;L1=L2}Lk=L1}return Math.pow(x,l)*Math.exp(-x/2)*Lk}
+function rtab(n,l){const M=1200,rm=3*n*n+25,T=new Float32Array(M+1);for(let i=0;i<=M;i++)T[i]=Rn(n,l,i*rm/M);return{T,M,rm}}
+
+function sOrb(o,i){const g=new THREE.Group(),d={sg:[1]},Rs=[2.4];
+ const add=(r,c,op)=>g.add(new THREE.Mesh(new THREE.SphereGeometry(r,48,32),mat(op,{color:c})));
+ if(mode=='d')add(2.4,DC[i],.5);else for(let j=Rs.length-1;j>=0;j--)add(Rs[j],C[i][d.sg[j]<0?1:0],.4);return g}
+// true isosurface of ψ = R(n,l;r)·Y(θ,φ): for each direction, the outermost radius where |ψ| reaches the level
+function angular(o,i){const g=new THREE.SphereGeometry(1,72,48),p=g.attributes.position,N=p.count,f=[],rr=[],col=new Float32Array(N*3),c=new THREE.Color();let m=0,mr=0;
+ for(let j=0;j<N;j++){const v=o.fn(p.getX(j),p.getY(j),p.getZ(j));f.push(v);m=Math.max(m,Math.abs(v))}
+ const t=rtab(nSel,o.l),M=t.M,A=new Float32Array(M+1),S=new Float32Array(M+1);let mx=0;
+ for(let q=0;q<=M;q++)mx=Math.max(mx,Math.abs(t.T[q]));
+ for(let q=0;q<=M;q++)A[q]=Math.abs(t.T[q])/mx;S[M]=A[M];for(let q=M-1;q>=0;q--)S[q]=Math.max(A[q],S[q+1]);
+ const lv=mode=='d'?.22:.12;
+ for(let j=0;j<N;j++){const tt=lv/(Math.abs(f[j])/m);let r=0;
+  if(o.l==1)r=Math.pow(Math.abs(f[j])/m,mode=='d'?2:1.5);else if(tt<=S[0]){let a=0,b=M;while(a<b){const q=(a+b+1)>>1;if(S[q]>=tt)a=q;else b=q-1}r=(a>=M?M:a+(A[a]-tt)/(A[a]-A[a+1]))*t.rm/M}
+  rr.push(r);mr=Math.max(mr,r)}
+ const sk=2.4/mr;
+ for(let j=0;j<N;j++){const r=rr[j]*sk,x=p.getX(j),y=p.getY(j),z=p.getZ(j);p.setXYZ(j,x*r,y*r,z*r);c.setHex(mode=='d'?DC[i]:C[i][f[j]<0?1:0]);col.set([c.r,c.g,c.b],j*3)}
+ g.setAttribute('color',new THREE.BufferAttribute(col,3));g.computeVertexNormals();
+ const gr=new THREE.Group(),mb=new THREE.Mesh(g,mat(.55,{vertexColors:true,side:THREE.BackSide})),mf=new THREE.Mesh(g,mat(.62,{vertexColors:true,side:THREE.FrontSide}));mb.renderOrder=1;mf.renderOrder=2;gr.add(mb,mf);return gr}
+function nodal(o,i){const g=new THREE.Group(),wm=()=>new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.4});
+ o.pl.forEach(n=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(5.4,5.4),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.09,side:THREE.DoubleSide,depthWrite:false}));
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),new THREE.Vector3(...n).normalize());m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry),wm()));g.add(m)});
+ o.co.forEach(c=>{const H=1.8,Rr=Math.tan(Math.acos(c))*H;[1,-1].forEach(s=>{const ge=new THREE.CylinderGeometry(Rr,0,H,40,1,true);ge.translate(0,H/2,0);ge.rotateX(s*Math.PI/2);
+  g.add(new THREE.Mesh(ge,new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.13,side:THREE.DoubleSide,depthWrite:false,wireframe:true})))})});
+ 
+ return g}
+function refresh(){nSel=Math.min(7,Math.max(nSel,...sel.map(id=>get(id).l+1)));clear(orb);clear(nod);clear(lab);
+ sel.forEach((id,i)=>{const o=get(id);orb.add(o.sub=='s'?sOrb(o,i):angular(o,i));nod.add(nodal(o,i));const t=spr(o.txt,CS[i],.6);t.position.set(-2.6,0,3.1-i*.8);lab.add(t)});
+ an=0;orb.scale.setScalar(.01);nod.scale.setScalar(.01);ui()}
+// ---------- UI ----------
+function ui(){
+ $('#tabs').innerHTML=['s','p','d','f'].map(s=>`<button data-t="${s}" class="${s==tab?'on':''}">${s.toUpperCase()} ORBITAL${s=='s'?'':'S'}</button>`).join('');
+ $('#list').innerHTML=L.filter(o=>o.sub==tab).map(o=>`<button data-o="${o.id}" class="${sel.includes(o.id)?'on':''}">${o.html}</button>`).join('');
+ const lm=Math.max(...sel.map(id=>get(id).l)),ang=true;nSel=Math.min(7,Math.max(nSel,lm+1));
+ let h='';if(ang){h+=`<p style="margin:0 0 6px">Principal quantum number n: <select id="ns">${[...Array(8).keys()].filter(n=>n>=lm+1).map(n=>`<option ${n==nSel?'selected':''}>${n}</option>`).join('')}</select></p>`}
+ h+=sel.map((id,i)=>{const o=get(id),n=nSel,l=o.l;
+  return `<h3 style="color:${CS[i]}">${o.html} orbital</h3><table>`+[['Subshell',o.sub+' subshell'],['Principal quantum number n',n],['Azimuthal quantum number l',l],['Angular nodes (l)',l],['Radial nodes (n − l − 1)',n-l-1],['Total nodes (n − 1)',n-1],['Orbitals in subshell (2l + 1)',2*l+1],['Max electrons 2(2l + 1)',2*(2*l+1)]].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')+`</table><p class="note" style="color:#cfe0ff">${o.desc}</p>`}).join('');
+ if(ang)h+=`<p class="note">For a given orbital type the shape is the same for every n ≥ l + 1 (every s orbital is a sphere: 1s, 2s, 3s…); n only changes the size and the number of radial nodes shown in the table. Sizes are rescaled to fit the screen. p orbitals use the standard textbook boundary surface: two pear-shaped lobes meeting at the nucleus, separated by a nodal plane. d and f show the outer |ψ| isosurface for the chosen n. Colours show the sign of the angular function.</p>`;
+ h+=`<p class="note"><b>Reading the picture:</b> an orbital is a mathematical wavefunction ψ. The surface is an isosurface of |ψ| (a higher |ψ|² level in density mode) built from the hydrogen-like radial function and the real angular function, or nested shells for s orbitals; it is a drawing convention, not a physical wall or an electron path. Electron density is |ψ|²; it is never confined by a boundary. The two colours are the mathematical sign (phase) of ψ, <b>not</b> electric charge.</p>`;
+ $('#info').innerHTML=h}
+function pick(id){if(cmp){if(sel.includes(id)){if(sel.length>1)sel=sel.filter(x=>x!=id)}else sel=sel.length<2?[...sel,id]:[sel[0],id]}else{sel=[id];nSel=get(id).l+1}refresh()}
+$('#nav').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.t){tab=b.dataset.t;ui()}else if(b.dataset.o){pick(b.dataset.o);if(innerWidth<900)$('#nav').classList.remove('open')}});
+$('#inf').addEventListener('change',e=>{if(e.target.id=='ns'){nSel=+e.target.value;refresh()}});
+const tg=(id,fn)=>$(id).onclick=()=>{const b=$(id);b.classList.toggle('on');fn(b.classList.contains('on'))};
+tg('#bax',v=>ax.visible=v);tg('#bno',v=>nod.visible=v);tg('#bnu',v=>nuc.visible=v);tg('#bla',v=>lab.visible=v);
+$('#bde').onclick=()=>{mode='d';$('#bde').classList.add('on');$('#bph').classList.remove('on');refresh()};
+$('#bph').onclick=()=>{mode='p';$('#bph').classList.add('on');$('#bde').classList.remove('on');refresh()};
+$('#bcm').onclick=()=>{cmp=!cmp;$('#bcm').classList.toggle('on',cmp);if(!cmp&&sel.length>1){sel=[sel[sel.length-1]];refresh()}};
+$('#bro').onclick=()=>auto=true;$('#bpa').onclick=()=>auto=false;$('#bre').onclick=()=>reset();
+const drawer=(a,b)=>{const p=$(a);if(innerWidth<900){$(b).classList.remove('open');p.classList.toggle('open')}else p.classList.toggle('shut')};
+$('#bn').onclick=()=>drawer('#nav','#inf');$('#bi').onclick=()=>drawer('#inf','#nav');
+$('#bfs').onclick=()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen()};
+// ---------- quiz ----------
+const Q=[['How many orbitals are there in a d subshell?',['3','5','7','9'],1],['Which orbital has two lobes along Z and a ring (torus) in the XY plane?',['d(xy)','d(x²−y²)','d(z²)','d(xz)'],2],['How many radial nodes does a 3s orbital have?',['0','1','2','3'],2],['How many angular nodes does an f orbital have?',['1','2','3','4'],2],['Where do the lobes of d(xy) point?',['Along the X and Y axes','Between the X and Y axes','Along the Z-axis','It is spherical'],1],['What do the two colours (+ / −) on an orbital represent?',['Positive and negative electric charge','Sign (phase) of the wavefunction','Fast and slow electrons','Two different electrons'],1],['What is the maximum number of electrons in an f subshell?',['6','10','14','18'],2],['How many nodes in total does a 4p orbital have?',['1','2','3','4'],2],['Which p orbital has its nodal plane equal to the YZ plane (x = 0)?',['pz','py','px','All of them'],2]];
+let qi=0,qs=0;
+function quiz(){const el=$('#qb');if(qi>=Q.length){el.innerHTML=`<h2>Score: ${qs} / ${Q.length}</h2><button id="qr">Try again</button><button id="qx">Close</button>`;$('#qr').onclick=()=>{qi=qs=0;quiz()};$('#qx').onclick=()=>$('#q').style.display='none';return}
+ const q=Q[qi];el.innerHTML=`<p class="note">Question ${qi+1} of ${Q.length}</p><h3>${q[0]}</h3>`+q[1].map((t,i)=>`<button data-i="${i}">${t}</button>`).join('')+`<button id="qx">Close quiz</button>`;
+ $('#qx').onclick=()=>$('#q').style.display='none';
+ el.querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;el.querySelectorAll('button[data-i]').forEach(x=>x.disabled=true);
+  el.querySelector(`[data-i="${q[2]}"]`).classList.add('ok');if(i==q[2])qs++;else b.classList.add('no');
+  const n=document.createElement('button');n.textContent='Next ▶';n.onclick=()=>{qi++;quiz()};el.insertBefore(n,$('#qx'))})}
+$('#bqz').onclick=()=>{qi=qs=0;$('#q').style.display='block';quiz()};
+// ---------- gestures ----------
+const cv=R.domElement,P=new Map();let pd=0,pm=[0,0],pa=0,tapT=0,down=null,vx=0,vy=0,lm=0,multi=false,panM=false,homing=false,zt=11,hold=0;
+const homeQ=new THREE.Quaternion().setFromEuler(new THREE.Euler(.45,-.6,0)),stop=()=>{homing=false;vx=vy=0};
+const qa=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),.006);
+function reset(now){stop();homing=!now;zt=11;if(now){pivot.quaternion.copy(homeQ);pivot.position.set(0,0,0);cam.position.z=11}}
+const rot=(dx,dy)=>{const k=Math.PI*1.4/Math.min(w,h);pivot.quaternion.premultiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(dy*k,dx*k,0)))};
+const zoom=f=>zt=Math.min(30,Math.max(3,zt*f));
+const pan=(dx,dy)=>{const s=.83*cam.position.z/h,q=pivot.position;q.x=Math.max(-6,Math.min(6,q.x+dx*s));q.y=Math.max(-6,Math.min(6,q.y-dy*s))};
+const dist=a=>Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]),mid=a=>[(a[0][0]+a[1][0])/2,(a[0][1]+a[1][1])/2];
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);stop();$('#hint').style.opacity=0;P.set(e.pointerId,[e.clientX,e.clientY]);
+ if(P.size==1){panM=e.pointerType=='mouse'&&(e.button>0||e.shiftKey);down={t:performance.now(),x:e.clientX,y:e.clientY}}
+ else{multi=true;down=null;const a=[...P.values()].slice(0,2);pd=dist(a);pm=mid(a);pa=Math.atan2(a[1][1]-a[0][1],a[1][0]-a[0][0])}});
+cv.addEventListener('pointermove',e=>{const o=P.get(e.pointerId);if(!o)return;const nx=e.clientX,ny=e.clientY;P.set(e.pointerId,[nx,ny]);
+ if(P.size==1){if(multi)return;const dx=nx-o[0],dy=ny-o[1];if(panM)pan(dx,dy);else{rot(dx,dy);vx=.6*vx+.4*dx;vy=.6*vy+.4*dy;lm=performance.now()}}
+ else{const a=[...P.values()].slice(0,2),d=dist(a),m=mid(a),ang=Math.atan2(a[1][1]-a[0][1],a[1][0]-a[0][0]);let da=ang-pa;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;
+  if(d>0&&pd>0){zoom(pd/d);cam.position.z=zt}pan(m[0]-pm[0],m[1]-pm[1]);pivot.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),-da));pd=d;pm=m;pa=ang}});
+const up=e=>{if(!P.delete(e.pointerId)||P.size)return;multi=false;const n=performance.now();
+ if(down&&n-down.t<300&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<10){if(n-tapT<350){reset();tapT=0}else tapT=n}
+ down=null;if(panM||n-lm>80)vx=vy=0};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{e.preventDefault();zoom(e.deltaY>0?1.1:.9)},{passive:false});
+addEventListener('keydown',e=>{const k=e.key;if(k=='ArrowLeft')rot(-14,0);else if(k=='ArrowRight')rot(14,0);else if(k=='ArrowUp')rot(0,-14);else if(k=='ArrowDown')rot(0,14);else if(k=='+'||k=='=')zoom(.9);else if(k=='-')zoom(1.1);else if(k=='r'||k=='R')reset();else if(k==' '&&!/BUTTON|SELECT/.test(e.target.tagName)){auto=!auto;e.preventDefault()}});
+function rs(){const r=$('#view').getBoundingClientRect();w=Math.max(1,r.width);h=Math.max(1,r.height);R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+new ResizeObserver(rs).observe($('#view'));
+function loop(){requestAnimationFrame(loop);const busy=P.size>0;
+ if(!busy&&Math.abs(vx)+Math.abs(vy)>.05){rot(vx,vy);vx*=.94;vy*=.94}else if(!busy&&auto&&!homing)pivot.quaternion.premultiply(qa);
+ if(hold)zoom(hold>0?.97:1.03);
+ if(homing){pivot.quaternion.slerp(homeQ,.15);pivot.position.multiplyScalar(.85);if(pivot.quaternion.angleTo(homeQ)<.002&&pivot.position.length()<.01)homing=false}
+ cam.position.z+=(zt-cam.position.z)*.2;$('#zp').textContent=Math.round(1100/cam.position.z)+'%';
+ if(an<1){an=Math.min(1,an+.05);const s=Math.max(.01,1-Math.pow(1-an,3));orb.scale.setScalar(s);nod.scale.setScalar(s)}
+ gg.quaternion.copy(pivot.quaternion).multiply(root.quaternion);
+ R.setScissorTest(false);R.setViewport(0,0,w,h);R.clear();R.render(sc,cam);
+ R.setScissorTest(true);R.setViewport(6,h-100,94,94);R.setScissor(6,h-100,94,94);R.clearDepth();R.render(gs,gcam)}
+let ht;const zb=(id,d)=>{const b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();zoom(d>0?.8:1.25);clearTimeout(ht);ht=setTimeout(()=>hold=d,320)});['pointerup','pointerleave','pointercancel'].forEach(t=>b.addEventListener(t,()=>{clearTimeout(ht);hold=0}))};
+zb('#zi',1);zb('#zo',-1);$('#zr').onclick=()=>reset();setTimeout(()=>$('#hint').style.opacity=0,9000);
+reset(1);rs();refresh();loop();
+</script></body></html>
